@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英検単語帳</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e2e0d8;
+    --text: #1a1916;
+    --text2: #6b6960;
+    --text3: #9b9a94;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-text: #1d4ed8;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1c1c1a;
+      --surface2: #252522;
+      --border: #2e2e2b;
+      --text: #f0efe9;
+      --text2: #a8a79f;
+      --text3: #6b6a63;
+      --accent: #60a5fa;
+      --accent-bg: #1e3a5f;
+      --accent-text: #93c5fd;
+      --green: #4ade80;
+      --green-bg: #052e16;
+      --red: #f87171;
+      --red-bg: #2d0a0a;
+      --amber: #fbbf24;
+      --amber-bg: #2d1f06;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Hiragino Sans', 'Yu Gothic UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  /* ── Layout ── */
+  .app { max-width: 680px; margin: 0 auto; padding: 0 16px 60px; }
+  /* ── Nav ── */
+  nav { display: flex; align-items: center; gap: 12px; padding: 20px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .nav-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .nav-sub { font-size: 13px; color: var(--text2); margin-left: auto; }
+  .nav-icon { width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  /* ── Tabs ── */
+  .page { display: none; }
+  .page.active { display: block; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 100; }
+  .bnav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 14px; cursor: pointer; font-size: 10px; color: var(--text3); transition: color .15s; border: none; background: transparent; }
+  .bnav-item.active { color: var(--accent); }
+  .bnav-icon { font-size: 22px; line-height: 1; }
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .card + .card { margin-top: 12px; }
+  /* ── Stats row ── */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; }
+  .stat-n { font-size: 26px; font-weight: 600; line-height: 1; }
+  .stat-l { font-size: 11px; color: var(--text2); margin-top: 4px; }
+  /* ── Range selector ── */
+  .range-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .range-bar h3 { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 12px; letter-spacing: .5px; text-transform: uppercase; }
+  .range-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .range-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 13px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .range-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  /* ── Mode tabs ── */
+  .mode-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .mode-tab { flex: 1; padding: 9px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text2); font-size: 13px; cursor: pointer; transition: all .15s; text-align: center; }
+  .mode-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  /* ── Quiz card ── */
+  .quiz-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 20px; text-align: center; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .word-big { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; font-family: 'Georgia', serif; }
+  .word-hint { font-size: 13px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
+  .weak-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; background: var(--red-bg); color: var(--red); margin-left: 8px; vertical-align: middle; font-weight: 500; }
+  .meaning-big { font-size: 19px; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
+  /* ── Options ── */
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .opt { padding: 13px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; text-align: left; line-height: 1.4; transition: all .12s; }
+  .opt:hover:not(:disabled) { background: var(--surface2); }
+  .opt.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 500; }
+  .opt.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .opt.reveal { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .opt:disabled { cursor: default; }
+  /* ── Input ── */
+  .input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .quiz-input { flex: 1; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 16px; outline: none; transition: border .15s; }
+  .quiz-input:focus { border-color: var(--accent); }
+  .btn { padding: 11px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; font-weight: 500; transition: all .12s; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: .9; background: var(--accent); }
+  .btn-green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .btn-red { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .self-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .self-row button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: 1px solid; font-size: 14px; cursor: pointer; font-weight: 500; }
+  /* ── Feedback ── */
+  .feedback { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; text-align: center; margin-bottom: 10px; }
+  .feedback.ok { background: var(--green-bg); color: var(--green); }
+  .feedback.ng { background: var(--red-bg); color: var(--red); }
+  .next-btn { width: 100%; padding: 13px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; cursor: pointer; font-weight: 500; transition: background .12s; }
+  .next-btn:hover { background: var(--surface2); }
+  /* ── Progress ── */
+  .prog-wrap { height: 4px; background: var(--surface2); border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+  .prog-bar { height: 4px; background: var(--accent); border-radius: 2px; transition: width .3s; }
+  /* ── Word list ── */
+  .word-list { display: flex; flex-direction: column; gap: 8px; }
+  .word-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px; }
+  .word-row-en { font-size: 15px; font-weight: 600; min-width: 130px; font-family: 'Georgia', serif; }
+  .word-row-ja { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .word-row-hint { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .score-bar { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .score-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .score-c { background: var(--green); }
+  .score-w { background: var(--red); }
+  .score-n { background: var(--border); }
+  /* ── Settings ── */
+  .settings-section { margin-bottom: 24px; }
+  .settings-section h3 { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 12px; letter-spacing: .5px; text-transform: uppercase; }
+  .setting-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background .12s; }
+  .setting-row:hover { background: var(--surface2); }
+  .setting-row + .setting-row { margin-top: 6px; }
+  .setting-label { font-size: 14px; }
+  .setting-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  /* ── Import ── */
+  .import-drop { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; transition: border .15s; color: var(--text2); }
+  .import-drop:hover, .import-drop.dragover { border-color: var(--accent); color: var(--accent); }
+  .import-drop-icon { font-size: 36px; margin-bottom: 10px; }
+  .import-log { margin-top: 14px; font-size: 13px; color: var(--text2); background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; max-height: 140px; overflow-y: auto; line-height: 1.8; display: none; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .tag-part { background: var(--accent-bg); color: var(--accent-text); }
+  .tag-unit { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .empty { text-align: center; color: var(--text3); font-size: 14px; padding: 40px 0; }
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .options { grid-template-columns: 1fr; }
+    .word-big { font-size: 26px; }
+    .stats { gap: 6px; }
+    .stat-n { font-size: 22px; }
+  }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <nav>
+    <div class="nav-icon">📚</div>
+    <span class="nav-title">英検単語帳</span>
+    <span class="nav-sub" id="nav-count"></span>
+  </nav>
+
+  <!-- ── QUIZ PAGE ── -->
+  <div class="page active" id="page-quiz">
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="st-done">0</div><div class="stat-l">回答済み</div></div>
+      <div class="stat"><div class="stat-n" style="color:var(--green)" id="st-correct">0</div><div class="stat-l">正解</div></div>
+      <div class="stat"><div class="stat-n" style="color:var(--red)" id="st-weak">0</div><div class="stat-l">苦手語</div></div>
+    </div>
+    <div class="range-bar">
+      <h3>学習範囲</h3>
+      <div class="range-grid" id="range-grid"></div>
+    </div>
+    <div class="mode-tabs">
+      <div class="mode-tab active" onclick="setMode('mc')">4択</div>
+      <div class="mode-tab" onclick="setMode('fill')">穴埋め</div>
+      <div class="mode-tab" onclick="setMode('type')">タイピング</div>
+    </div>
+    <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
+    <div id="quiz-area"></div>
+  </div>
+
+  <!-- ── WORD LIST PAGE ── -->
+  <div class="page" id="page-list">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+      <input id="search-input" style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;outline:none;" placeholder="単語を検索...">
+      <select id="list-filter" style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;outline:none;">
+        <option value="all">すべて</option>
+        <option value="weak">苦手のみ</option>
+      </select>
+    </div>
+    <div class="word-list" id="word-list"></div>
+  </div>
+
+  <!-- ── SETTINGS PAGE ── -->
+  <div class="page" id="page-settings">
+    <div class="settings-section">
+      <h3>単語データのインポート</h3>
+      <div class="card">
+        <p style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.7;">ClaudeにJSONファイルを書き出してもらい、ここにドロップするか選択してください。既存データとマージされます（重複はスキップ）。</p>
+        <div class="import-drop" id="import-drop" onclick="document.getElementById('file-input').click()">
+          <div class="import-drop-icon">📂</div>
+          <div style="font-size:14px;font-weight:500;">JSONファイルをドロップ / クリックして選択</div>
+          <div style="font-size:12px;margin-top:6px;">対応形式: .json</div>
+        </div>
+        <input type="file" id="file-input" accept=".json">
+        <div class="import-log" id="import-log"></div>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <p style="font-size:13px;font-weight:500;margin-bottom:6px;">Claudeへのプロンプト（コピーして使用）</p>
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px;font-size:12px;color:var(--text2);line-height:1.7;font-family:monospace;white-space:pre-wrap;">単語と意味を以下のJSON形式で出力してください：
+{
+  "part": "Part1",
+  "unit": "Unit02",
+  "words": [
+    {
+      "w": "英単語",
+      "m": "日本語の意味",
+      "s": "補足（派生語・用例など）"
+    }
+  ]
+}</div>
+        <button class="btn" style="margin-top:10px;width:100%;" onclick="copyPrompt()">📋 プロンプトをコピー</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>データ管理</h3>
+      <div class="setting-row" onclick="exportData()">
+        <div><div class="setting-label">📤 データをエクスポート</div><div class="setting-sub">全単語データをJSONで保存</div></div>
+        <span style="color:var(--text3)">›</span>
+      </div>
+      <div class="setting-row" onclick="resetScores()">
+        <div><div class="setting-label">🔄 学習記録をリセット</div><div class="setting-sub">正解・不正解の記録をクリア</div></div>
+        <span style="color:var(--text3)">›</span>
+      </div>
+      <div class="setting-row" onclick="clearAll()">
+        <div><div class="setting-label" style="color:var(--red)">🗑 全データを削除</div><div class="setting-sub">単語データと記録をすべて削除</div></div>
+        <span style="color:var(--text3)">›</span>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:20px;">データはブラウザのローカルストレージに保存されます</div>
+  </div>
+</div>
+
+<!-- ── BOTTOM NAV ── -->
+<div class="bottom-nav">
+  <button class="bnav-item active" onclick="showPage('quiz',this)">
+    <span class="bnav-icon">✏️</span>クイズ
+  </button>
+  <button class="bnav-item" onclick="showPage('list',this)">
+    <span class="bnav-icon">📖</span>単語一覧
+  </button>
+  <button class="bnav-item" onclick="showPage('settings',this)">
+    <span class="bnav-icon">⚙️</span>設定
+  </button>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// BUILT-IN DATA  (Part1 Unit01)
+// ─────────────────────────────────────────
+const BUILTIN = {
+  part:"Part1", unit:"Unit01", words:[
+    {w:"vulnerable",m:"傷つきやすい、かかりやすい",s:"vulnerability 脆弱性"},
+    {w:"heed",m:"～に気をつける、心に留める",s:"pay heed to～"},
+    {w:"bystander",m:"傍観者、見物人",s:"=onlooker"},
+    {w:"congestion",m:"（交通・場所などの）混雑",s:"congested 混雑した"},
+    {w:"discard",m:"捨てる、処分する",s:"=throw away"},
+    {w:"blaze",m:"（燃え盛る）炎、火炎",s:""},
+    {w:"clumsy",m:"不器用な、ぎこちない",s:""},
+    {w:"eliminate",m:"取り除く、外す／敗退させる",s:"=exclude / elimination 除去"},
+    {w:"acknowledge",m:"認める／気づいたことを示す",s:"acknowledgment 承認・感謝"},
+    {w:"edible",m:"食べられる",s:"↔inedible"},
+    {w:"cultivate",m:"土地を耕す／栽培する／技能を養う",s:"cultivation 耕作・栽培・育成"},
+    {w:"overdue",m:"期限が過ぎて／予定より遅れて",s:""},
+    {w:"disguise",m:"変装させる、偽装する／変装、偽装",s:"disguise oneself"},
+    {w:"surplus",m:"余剰、余剰分／黒字",s:"↔deficit"},
+    {w:"petition",m:"嘆願書／～に嘆願する",s:""},
+    {w:"habitual",m:"常習的な、習慣的な",s:"habit 習慣"},
+    {w:"vacant",m:"空いている／欠員の",s:"vacancy 空き / vacate 明け渡す"},
+    {w:"daring",m:"大胆な／大胆さ、勇敢さ",s:"=bold"},
+    {w:"thrive",m:"繁栄する、成功する／よく成長する",s:"≒prosper"},
+    {w:"compartment",m:"仕切られた部分、区画",s:"overhead compartment 手荷物入れ"},
+    {w:"accelerate",m:"加速する／～を加速させる",s:""},
+    {w:"descendant",m:"子孫、末裔",s:"↔ancestor / descent 家系"},
+    {w:"decay",m:"腐る、朽ちる／虫歯になる",s:"腐敗／虫歯"},
+    {w:"refine",m:"～を洗練・改良する、磨く",s:"refinement 洗練"},
+    {w:"swell",m:"腫れる",s:""},
+    {w:"segment",m:"部分、区分",s:""},
+    {w:"bribe",m:"賄賂／～を買収する",s:"bribery 贈収賄"},
+    {w:"obsessed",m:"心を奪われた、取りつかれた",s:"be obsessed with～ / obsession"},
+    {w:"uphold",m:"公約を守る／法・制度を守る",s:""},
+    {w:"overthrow",m:"〈政府など〉を転覆させる",s:""},
+    {w:"itinerary",m:"旅程（表）、旅行計画",s:""},
+    {w:"faint",m:"かすかな／気絶する",s:"=pass out"},
+    {w:"explicit",m:"明白な、あからさまな",s:"↔implicit"},
+    {w:"lenient",m:"寛大な、甘い",s:"≒merciful ↔strict"},
+    {w:"contemplate",m:"～を熟考する",s:"≒consider / contemplation 熟考"},
+    {w:"presume",m:"～と推定する、見なす",s:"presumption 推定"},
+    {w:"bulky",m:"かさばった、大きくて扱いにくい",s:"in bulk 大量に"},
+    {w:"concede",m:"敗北を認める／～を正しいと認める",s:"concession 譲歩"},
+    {w:"shrug",m:"〈肩〉をすくめる",s:""},
+    {w:"reconstruct",m:"再現する／再建する",s:""},
+    {w:"barricade",m:"バリケード、障害物／バリケードで囲む",s:""},
+    {w:"extravagant",m:"浪費する、ぜいたくな",s:"extravagantly 盛大に"},
+    {w:"reconcile",m:"調和させる、調整する",s:"reconciliation 調整・和解"},
+    {w:"exempt",m:"免除された／～を免除する",s:"be exempt from～ / exemption 免除"},
+    {w:"stroll",m:"散策、そぞろ歩き／散策する",s:""},
+    {w:"notorious",m:"悪名高い、よく知られた",s:"=infamous / notoriety 悪評"},
+    {w:"enhance",m:"〈価値・質・力〉を高める、向上させる",s:"=improve"},
+    {w:"signify",m:"～を示す、知らせる",s:""},
+    {w:"hectic",m:"慌ただしい、非常に忙しい",s:""},
+    {w:"vivid",m:"生き生きとした、鮮明な",s:"↔vague"},
+    {w:"intact",m:"損なわれていない、無傷で",s:"=whole, undamaged"},
+    {w:"conform",m:"（規則などに）従う",s:"conform to[with]～"},
+    {w:"sway",m:"揺れる、揺れ動く／意見がぐらつく",s:""},
+    {w:"hasty",m:"急ぎの、慌ただしい／軽率な",s:""},
+    {w:"rotate",m:"（～を）交替する、循環する",s:""},
+    {w:"decisive",m:"決定的な／断固とした",s:"decision / decide"},
+    {w:"trivial",m:"ささいな、つまらない",s:""},
+    {w:"detain",m:"引き留める／容疑者を拘留する",s:"detention 勾留"},
+    {w:"vicious",m:"どう猛な、凶暴な",s:"=fierce"},
+    {w:"revolve",m:"回転する",s:"revolution 回転・革命"},
+    {w:"summon",m:"～を呼び出す、召喚する",s:""},
+    {w:"corrupt",m:"堕落した、腐敗した",s:"corruption 堕落・腐敗"},
+    {w:"spontaneous",m:"自発的な、自然に生まれる",s:"spontaneity 自発性"},
+    {w:"stale",m:"新鮮でない、パサパサな／陳腐な",s:""},
+    {w:"proclaim",m:"～を宣言する、公布する",s:"proclamation 宣言・公布"},
+    {w:"cherish",m:"～を大事にする",s:""},
+    {w:"fictitious",m:"虚構の、架空の",s:"=fictional ↔true"},
+    {w:"rash",m:"性急な、軽率な",s:"=hasty"},
+    {w:"serene",m:"静かな、穏やかな",s:"=peaceful, tranquil"},
+    {w:"ransom",m:"身代金／身代金を払って解放してもらう",s:""},
+    {w:"witty",m:"機知のある、気の利いた",s:""},
+    {w:"thaw",m:"〈氷・雪などが〉解ける",s:""},
+    {w:"adequate",m:"十分な、満足な",s:"↔inadequate / adequately 十分に"},
+    {w:"minor",m:"未成年者／あまり重要でない・深刻でない",s:"↔adult,major / minority 少数者"},
+    {w:"obstacle",m:"障害（物）、支障",s:"=barrier, obstruction"},
+    {w:"mandatory",m:"義務的な、強制的な",s:"=compulsory"},
+    {w:"nutritious",m:"〈食品が〉栄養のある",s:"nutrition / nutritional / nutrient"},
+    {w:"impractical",m:"現実的でない、実用的でない",s:"↔practical"},
+    {w:"optimistic",m:"楽観的な、楽天主義の",s:"↔pessimistic / optimism / optimist"},
+    {w:"perspective",m:"観点、見方",s:"=viewpoint"},
+    {w:"tackle",m:"〈問題など〉に取り組む",s:"=deal with～"},
+    {w:"merit",m:"実績、功績／長所",s:"英語のadvantageが「利点」"},
+    {w:"halt",m:"止まる、停止する／～を停止する",s:"=stop"},
+    {w:"designate",m:"～を指定する、指名する",s:"designation 指定"},
+    {w:"bankrupt",m:"破産した、倒産した",s:"go bankrupt / bankruptcy"},
+    {w:"abundant",m:"豊富な、たくさんの",s:"=plentiful / abundance / abundantly"},
+    {w:"exceptional",m:"特にすぐれた／例外的な、特別な",s:"exception / exceptionally"},
+    {w:"integrate",m:"～を統合する、まとめる",s:"integration 統合"},
+    {w:"assess",m:"～を査定する、評価する",s:"assessment 査定・評価"},
+    {w:"raid",m:"〈人・場所〉を急襲する／急襲",s:"air raid 空襲"},
+    {w:"betray",m:"～を裏切る／秘密を漏らす",s:"betrayal 裏切り"},
+    {w:"altitude",m:"高さ、海抜",s:""},
+    {w:"offset",m:"～を相殺する／相殺するもの",s:""},
+    {w:"discontent",m:"不満、不平",s:"↔contentment"},
+    {w:"inefficient",m:"効率の悪い、非効率的な／役に立たない",s:"↔efficient / inefficiency"},
+    {w:"unanimously",m:"満場一致で",s:"unanimous 満場一致の"},
+    {w:"prestigious",m:"有名な、名誉ある",s:"prestige 名声・威信"},
+    {w:"complication",m:"状況を複雑にする問題／合併症",s:"complicate / complicated"},
+    {w:"milestone",m:"画期的な事件・出来事",s:""},
+    {w:"portray",m:"描写する／役を演じる",s:"portrayal / portrait 肖像画"},
+    {w:"fatality",m:"死亡者（数）",s:"fatal 致命的な"},
+    {w:"tempting",m:"魅力的な、心をそそる",s:"tempt / temptation 誘惑"},
+    {w:"inmate",m:"〈刑務所の〉囚人・〈精神病棟の〉収容者",s:""},
+    {w:"detour",m:"回り道、迂回路",s:"take a detour 回り道をする"},
+    {w:"dedicated",m:"献身的な、打ち込んでいる",s:"dedicate / dedication 献身"},
+    {w:"relic",m:"（過去の）遺物、遺跡",s:""},
+    {w:"compulsory",m:"義務的な・必修の",s:"=mandatory / compulsion / compel"},
+    {w:"dehydration",m:"脱水（症状）",s:"dehydrated 脱水状態の"}
+  ]
+};
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let allGroups = [];   // [{part, unit, words:[...]}]
+let scores = {};      // {word: {correct, wrong}}
+let mode = 'mc';
+let activeRange = 'all';
+let current = null;
+let answered = false;
+let sessionDone = 0, sessionCorrect = 0;
+
+// ─────────────────────────────────────────
+// STORAGE
+// ─────────────────────────────────────────
+function save() {
+  localStorage.setItem('eiken_groups', JSON.stringify(allGroups));
+  localStorage.setItem('eiken_scores', JSON.stringify(scores));
+}
+function load() {
+  const g = localStorage.getItem('eiken_groups');
+  const s = localStorage.getItem('eiken_scores');
+  allGroups = g ? JSON.parse(g) : [BUILTIN];
+  scores = s ? JSON.parse(s) : {};
+  if (!g) save();
+}
+
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
+function getFilteredWords() {
+  if (activeRange === 'all') return allGroups.flatMap(g => g.words.map(w => ({...w, _group: g.part+'|'+g.unit})));
+  if (activeRange.startsWith('part:')) {
+    const p = activeRange.slice(5);
+    return allGroups.filter(g => g.part === p).flatMap(g => g.words.map(w => ({...w, _group: g.part+'|'+g.unit})));
+  }
+  if (activeRange.startsWith('unit:')) {
+    const [pp, uu] = activeRange.slice(5).split('|');
+    const g = allGroups.find(g => g.part === pp && g.unit === uu);
+    return g ? g.words.map(w => ({...w, _group: g.part+'|'+g.unit})) : [];
+  }
+  return [];
+}
+
+function getScore(w) { return scores[w] || {correct:0, wrong:0}; }
+function isWeak(w) { const s = getScore(w); return s.wrong > 0 && s.wrong >= s.correct; }
+
+function getWeightedWord(pool) {
+  const weighted = [];
+  pool.forEach(w => {
+    const s = getScore(w.w);
+    const wt = 1 + s.wrong * 2;
+    for (let i = 0; i < wt; i++) weighted.push(w);
+  });
+  return weighted[Math.floor(Math.random() * weighted.length)];
+}
+
+function getWrongOptions(correct, pool) {
+  return pool.filter(w => w.w !== correct.w).sort(() => Math.random() - .5).slice(0, 3).map(w => w.m);
+}
+
+function uniqueId(w) { return w.w; }
+
+// ─────────────────────────────────────────
+// UI: PAGES
+// ─────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name === 'list') renderList();
+}
+
+// ─────────────────────────────────────────
+// UI: RANGE SELECTOR
+// ─────────────────────────────────────────
+function buildRangeGrid() {
+  const grid = document.getElementById('range-grid');
+  const parts = [...new Set(allGroups.map(g => g.part))];
+  let html = `<button class="range-btn ${activeRange==='all'?'active':''}" onclick="setRange('all')">すべて (${allGroups.flatMap(g=>g.words).length}語)</button>`;
+  parts.forEach(p => {
+    const pWords = allGroups.filter(g => g.part === p).flatMap(g => g.words);
+    html += `<button class="range-btn ${activeRange==='part:'+p?'active':''}" onclick="setRange('part:${p}')">${p} (${pWords.length}語)</button>`;
+    allGroups.filter(g => g.part === p).forEach(g => {
+      html += `<button class="range-btn ${activeRange==='unit:'+p+'|'+g.unit?'active':''}" onclick="setRange('unit:${p}|${g.unit}')">${g.unit} (${g.words.length}語)</button>`;
+    });
+  });
+  grid.innerHTML = html;
+  document.getElementById('nav-count').textContent = `全${allGroups.flatMap(g=>g.words).length}語`;
+}
+
+function setRange(r) {
+  activeRange = r;
+  sessionDone = 0; sessionCorrect = 0;
+  answered = false;
+  buildRangeGrid();
+  nextQuestion();
+}
+
+// ─────────────────────────────────────────
+// UI: MODE
+// ─────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-tab').forEach((t, i) => t.classList.toggle('active', ['mc','fill','type'][i] === m));
+  answered = false;
+  nextQuestion();
+}
+
+// ─────────────────────────────────────────
+// QUIZ LOGIC
+// ─────────────────────────────────────────
+function updateStats() {
+  document.getElementById('st-done').textContent = sessionDone;
+  document.getElementById('st-correct').textContent = sessionCorrect;
+  const weak = [...new Set(allGroups.flatMap(g=>g.words).map(w=>w.w))].filter(w => isWeak(w)).length;
+  document.getElementById('st-weak').textContent = weak;
+  const pool = getFilteredWords();
+  const pct = pool.length ? Math.min(100, Math.round(sessionDone / pool.length * 100)) : 0;
+  document.getElementById('prog-bar').style.width = pct + '%';
+}
+
+function nextQuestion() {
+  answered = false;
+  const pool = getFilteredWords();
+  if (!pool.length) {
+    document.getElementById('quiz-area').innerHTML = '<div class="empty">この範囲に単語がありません。<br>設定からデータをインポートしてください。</div>';
+    return;
+  }
+  current = getWeightedWord(pool);
+  updateStats();
+  render();
+}
+
+function markScore(word, correct) {
+  if (!scores[word]) scores[word] = {correct:0, wrong:0};
+  if (correct) scores[word].correct++; else scores[word].wrong++;
+  sessionDone++; if (correct) sessionCorrect++;
+  answered = true;
+  save();
+  updateStats();
+}
+
+function render() {
+  const area = document.getElementById('quiz-area');
+  const weak = isWeak(current.w);
+  const weakTag = weak ? '<span class="weak-pill">苦手</span>' : '';
+
+  if (mode === 'mc') {
+    const pool = getFilteredWords();
+    const opts = [current.m, ...getWrongOptions(current, pool)].sort(() => Math.random() - .5);
+    area.innerHTML = `
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">意味を選んでください</div>
+      <div class="quiz-card">
+        <div class="word-big">${current.w}${weakTag}</div>
+        ${current.s ? `<div class="word-hint">${current.s}</div>` : ''}
+      </div>
+      <div class="options" id="opts">
+        ${opts.map((o,i) => `<button class="opt" id="opt${i}" onclick="checkMC(this,'${o.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">${o}</button>`).join('')}
+      </div>
+      <div id="feedback"></div>`;
+  } else if (mode === 'fill') {
+    area.innerHTML = `
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">意味から英単語を入力してください</div>
+      <div class="quiz-card">
+        <div class="meaning-big">${current.m}${weakTag}</div>
+        ${current.s ? `<div class="word-hint">${current.s}</div>` : ''}
+      </div>
+      <div class="input-row">
+        <input class="quiz-input" id="fill-in" type="text" placeholder="英単語..." autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')checkFill()">
+        <button class="btn btn-primary" onclick="checkFill()">確認</button>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px;">ヒント: <strong>${current.w[0]}</strong>から始まる ${current.w.length}文字の単語</div>
+      <div id="feedback"></div>`;
+    setTimeout(() => { const el = document.getElementById('fill-in'); if(el) el.focus(); }, 50);
+  } else {
+    area.innerHTML = `
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">単語を見て意味を答えてください</div>
+      <div class="quiz-card">
+        <div class="word-big">${current.w}${weakTag}</div>
+        ${current.s ? `<div class="word-hint">${current.s}</div>` : ''}
+      </div>
+      <div class="input-row">
+        <input class="quiz-input" id="type-in" type="text" placeholder="日本語で意味を入力..." onkeydown="if(event.key==='Enter')revealType()">
+        <button class="btn btn-primary" onclick="revealType()">答え合わせ</button>
+      </div>
+      <div id="feedback"></div>`;
+    setTimeout(() => { const el = document.getElementById('type-in'); if(el) el.focus(); }, 50);
+  }
+}
+
+function checkMC(btn, chosen) {
+  if (answered) return;
+  const correct = chosen === current.m;
+  markScore(current.w, correct);
+  document.querySelectorAll('.opt').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim() === current.m) b.classList.add('reveal');
+  });
+  if (!correct) btn.classList.add('wrong');
+  showFeedback(correct);
+}
+
+function checkFill() {
+  if (answered) return;
+  const val = document.getElementById('fill-in').value.trim().toLowerCase();
+  const correct = val === current.w.toLowerCase();
+  document.getElementById('fill-in').disabled = true;
+  markScore(current.w, correct);
+  showFeedback(correct, correct ? null : `正解: ${current.w}`);
+}
+
+function revealType() {
+  if (answered) return;
+  document.getElementById('type-in').disabled = true;
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = `
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;font-size:14px;line-height:1.6;">
+      <strong>${current.m}</strong>${current.s ? '<br><span style="font-size:12px;color:var(--text3)">'+current.s+'</span>' : ''}
+    </div>
+    <div class="self-row">
+      <button class="btn-green" onclick="selfMark(true)">✓ 合ってた</button>
+      <button class="btn-red" onclick="selfMark(false)">✗ 間違えた</button>
+    </div>`;
+}
+
+function selfMark(correct) {
+  markScore(current.w, correct);
+  const fb = document.getElementById('feedback');
+  const msg = correct ? '正解！' : '不正解';
+  fb.innerHTML = `<div class="feedback ${correct?'ok':'ng'}">${msg}</div><button class="next-btn" onclick="nextQuestion()">次の単語 →</button>`;
+}
+
+function showFeedback(correct, extra) {
+  const fb = document.getElementById('feedback');
+  let msg = correct ? '正解！' : `不正解${extra ? ' — ' + extra : ''}`;
+  fb.innerHTML = `<div class="feedback ${correct?'ok':'ng'}">${msg}</div>
+    ${!correct && current.s ? `<div style="font-size:12px;color:var(--text3);text-align:center;margin-bottom:8px;">${current.s}</div>` : ''}
+    <button class="next-btn" onclick="nextQuestion()">次の単語 →</button>`;
+}
+
+// ─────────────────────────────────────────
+// WORD LIST
+// ─────────────────────────────────────────
+function renderList() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filter = document.getElementById('list-filter').value;
+  let words = allGroups.flatMap(g => g.words.map(w => ({...w, _part: g.part, _unit: g.unit})));
+  if (q) words = words.filter(w => w.w.toLowerCase().includes(q) || w.m.includes(q));
+  if (filter === 'weak') words = words.filter(w => isWeak(w.w));
+  const el = document.getElementById('word-list');
+  if (!words.length) { el.innerHTML = '<div class="empty">該当する単語がありません</div>'; return; }
+  el.innerHTML = words.map(w => {
+    const s = getScore(w.w);
+    return `<div class="word-row">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+          <span class="word-row-en">${w.w}</span>
+          <span class="tag tag-part">${w._part}</span>
+          <span class="tag tag-unit">${w._unit}</span>
+          ${isWeak(w.w) ? '<span class="tag" style="background:var(--red-bg);color:var(--red);">苦手</span>' : ''}
+        </div>
+        <div class="word-row-ja">${w.m}</div>
+        ${w.s ? `<div class="word-row-hint">${w.s}</div>` : ''}
+      </div>
+      <div class="score-bar" title="正解${s.correct} / 不正解${s.wrong}">
+        <span style="font-size:11px;color:var(--text3);">${s.correct}/${s.wrong}</span>
+        <div class="score-dot ${s.correct>s.wrong?'score-c':s.wrong>s.correct?'score-w':'score-n'}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('search-input').addEventListener('input', renderList);
+document.getElementById('list-filter').addEventListener('change', renderList);
+
+// ─────────────────────────────────────────
+// IMPORT
+// ─────────────────────────────────────────
+function importJSON(text, filename) {
+  const log = document.getElementById('import-log');
+  log.style.display = 'block';
+  try {
+    const data = JSON.parse(text);
+    const items = Array.isArray(data) ? data : [data];
+    let added = 0, skipped = 0;
+    items.forEach(item => {
+      if (!item.part || !item.unit || !Array.isArray(item.words)) throw new Error('形式エラー: part / unit / words が必要です');
+      let grp = allGroups.find(g => g.part === item.part && g.unit === item.unit);
+      if (!grp) { grp = {part: item.part, unit: item.unit, words: []}; allGroups.push(grp); }
+      item.words.forEach(w => {
+        if (!w.w || !w.m) return;
+        if (grp.words.find(x => x.w === w.w)) { skipped++; return; }
+        grp.words.push({w: w.w, m: w.m, s: w.s || ''});
+        added++;
+      });
+    });
+    save();
+    buildRangeGrid();
+    log.innerHTML += `✅ ${filename}: ${added}語追加、${skipped}語スキップ<br>`;
+  } catch (e) {
+    log.innerHTML += `❌ ${filename}: ${e.message}<br>`;
+  }
+}
+
+document.getElementById('file-input').addEventListener('change', e => {
+  [...e.target.files].forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => importJSON(ev.target.result, f.name);
+    r.readAsText(f);
+  });
+  e.target.value = '';
+});
+
+const drop = document.getElementById('import-drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('dragover');
+  [...e.dataTransfer.files].forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => importJSON(ev.target.result, f.name);
+    r.readAsText(f);
+  });
+});
+
+// ─────────────────────────────────────────
+// SETTINGS ACTIONS
+// ─────────────────────────────────────────
+function copyPrompt() {
+  const txt = `単語と意味を以下のJSON形式で出力してください：
+{
+  "part": "Part1",
+  "unit": "Unit02",
+  "words": [
+    {
+      "w": "英単語",
+      "m": "日本語の意味",
+      "s": "補足（派生語・用例など）"
+    }
+  ]
+}`;
+  navigator.clipboard.writeText(txt).then(() => alert('コピーしました！'));
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(allGroups, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'eiken_vocab_export.json';
+  a.click();
+}
+
+function resetScores() {
+  if (confirm('学習記録をリセットしますか？')) {
+    scores = {};
+    sessionDone = 0; sessionCorrect = 0;
+    save();
+    updateStats();
+    alert('リセットしました');
+  }
+}
+
+function clearAll() {
+  if (confirm('すべてのデータを削除しますか？この操作は元に戻せません。')) {
+    allGroups = [BUILTIN];
+    scores = {};
+    sessionDone = 0; sessionCorrect = 0;
+    save();
+    buildRangeGrid();
+    updateStats();
+    alert('削除しました');
+  }
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+load();
+buildRangeGrid();
+updateStats();
+nextQuestion();
+</script>
+</body>
+</html>
